@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#112b2a">
+<title>Dan u kancelariji</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#102627;color:#fbfcf6;font:16px/1.55 system-ui,-apple-system,sans-serif;display:grid;place-items:center}
+main{width:min(422px,88vw);margin:24px auto}svg{display:block;width:100%;max-height:28vh;overflow:visible}h1{font-size:clamp(27px,5vw,39px);line-height:1.14;letter-spacing:-.045em;margin:9px 0 14px}
+small{display:block;text-transform:uppercase;letter-spacing:.17em;color:#9ae5c9;font-size:11px;font-weight:700;margin-top:25px}
+p{color:#d2dfdf;margin:0 0 20px}progress{width:100%;height:7px;accent-color:#96efc8;border-radius:10px;border:0}progress::-webkit-progress-bar{background:#345153;border-radius:9px}progress::-webkit-progress-value{background:#92ebc6;border-radius:9px;transition:width .3s}
+button{padding:12px 18px;background:#99efcf;color:#0b322a;font:inherit;font-weight:650;border-radius:10px;border:0;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 420 170" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#86c7b8" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<path fill="#1b4141" d="M17 150V71L121 17H349V150Z"/>
+<path fill="#9cebd1" d="M124 21H345V117H124Z"/>
+<path fill="#70b6ab" stroke="none" d="M124 110H142V78H164V87H176V56H192V72H230V102H265V82H296V59H317V75H345V116H124Z"/>
+<path stroke="#214546" stroke-width="5" d="M178 20V118M235 20V118M291 20V118M123 70H346"/>
+<path d="M46 149V58M84 151V39M121 18V118L37 151M121 118H348L396 151M2 151H418M17 103L121 70"/>
+<path fill="#112b2a" d="M84 96H198L224 110H76Z"/><path d="M83 111V150M217 111V150M193 110V133"/>
+<path fill="#214748" stroke-width="2.2" d="M110 95L104 65H151L155 95ZM156 95H182"/>
+<path fill="#e4ab71" stroke="#e4ab71" d="M260 124H300Q309 124 309 131H256Z M260 124L251 90Q250 82 242 82H218Q211 82 213 90L222 124Z"/>
+<path d="M258 130H242L226 103M258 130V145M238 149L256 144L276 149"/>
+<path fill="#112b2a" d="M343 116H387L381 150H349Z"/>
+<path fill="#467f69" d="M364 116Q334 100 331 74Q357 81 364 116Q346 72 364 45Q381 77 364 116Q369 74 397 70Q394 102 364 116Z"/>
+</svg>
+<small id="state">Pristup preko pozivnice</small>
+<h1>Dan u kancelariji</h1>
+<p id="info" role="status">Za igru ti treba ceo link iz pozivnice. Ako ti nedostaje deo iza znaka #, traži od pošiljaoca da ti ponovo pošalje link.</p>
+<progress id="progress" max="100" value="0" hidden aria-label="Učitavanje igre"></progress>
+<button id="retry" hidden>Pokušaj ponovo</button>
+<noscript>Uključi JavaScript da bi pokrenuo igru.</noscript>
+</main>
+<script>
+(()=>{
+'use strict';
+const files=[["data-7c2a0576c2-1.bin",6920387],["data-7c2a0576c2-2.bin",6920387],["data-7c2a0576c2-3.bin",6920387],["data-7c2a0576c2-4.bin",6920387],["data-7c2a0576c2-5.bin",6920386]];
+const message=document.getElementById('info'),bar=document.getElementById('progress'),badge=document.getElementById('state'),retry=document.getElementById('retry');
+const param=new URLSearchParams(location.hash.slice(1)).get('k');
+retry.onclick=()=>location.reload();
+window.addEventListener('hashchange',()=>location.reload());
+async function enter(){
+ if(!param)return;
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(param)){message.textContent='Link je nepotpun. Kopiraj ceo link iz pozivnice i otvori ga ponovo.';return}
+ if(location.protocol==='file:'){message.textContent='Otvori link sa GitHub Pages u pregledaču. Za lokalno pokretanje koristi originalni HTML igre.';return}
+ if(!window.crypto?.subtle||!window.DecompressionStream||!window.isSecureContext){message.textContent='Otvori HTTPS link u novijoj verziji Chrome-a, Safari-ja ili Firefox-a.';return}
+ badge.textContent='Učitavanje igre';bar.hidden=false;bar.value=2;
+ let stage=0;
+ try{
+  const raw=Uint8Array.from(atob(param.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  let received=0;
+  const total=files.reduce((n,f)=>n+f[1],0);
+  function update(){bar.value=3+received/total*78;message.textContent='Preuzimam igru · '+(received/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MiB'}
+  update();
+  const parts=await Promise.all(files.map(async ([url,length])=>{
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!res.ok)throw Error();
+    const part=await res.arrayBuffer();
+    if(part.byteLength!==length)throw Error();
+    received+=length;update();return part;
+  }));
+  stage=1;bar.value=84;message.textContent='Otključavam igru…';
+  const data=await new Blob(parts).arrayBuffer();
+  const decrypted=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(data,0,12)},key,new Uint8Array(data,12));
+  stage=2;bar.value=94;message.textContent='Spremam kancelariju…';
+  const stream=new Blob([decrypted]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const html=await new Response(stream).arrayBuffer();
+  if(html.byteLength!==52313186)throw Error();
+  const page=new DOMParser().parseFromString(new TextDecoder().decode(html),'text/html');
+  const source=page.querySelector('script:not([type])');
+  if(!source||!page.getElementById('world'))throw Error();
+  const start=document.createElement('script');
+  start.textContent=source.textContent;
+  source.remove();
+  const preserved=document.head.querySelectorAll('meta[name="referrer"],meta[name="robots"]');
+  document.head.replaceChildren(...page.head.childNodes,...preserved);
+  document.body.className=page.body.className;
+  document.body.replaceChildren(...page.body.childNodes);
+  document.body.append(start);
+ }catch{
+  badge.textContent='Igra nije pokrenuta';bar.hidden=true;
+  message.textContent=['Nedostaje deo igre. Proveri internet vezu i pokušaj ponovo. Ako je stranica upravo objavljena, sačekaj nekoliko minuta.','Link ne otključava ovu verziju. Zatraži od pošiljaoca novu pozivnicu.','Otvori pozivnicu u novijoj verziji Chrome-a, Safari-ja ili Firefox-a.'][stage];
+  retry.hidden=false
+ }
+}
+enter();
+})();
+</script>
+</body>
+</html>
