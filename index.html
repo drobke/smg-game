@@ -40,7 +40,7 @@ button{padding:12px 18px;background:#99efcf;color:#0b322a;font:inherit;font-weig
 <script>
 (()=>{
 'use strict';
-const files=[["data-7c2a0576c2-1.bin",6920387],["data-7c2a0576c2-2.bin",6920387],["data-7c2a0576c2-3.bin",6920387],["data-7c2a0576c2-4.bin",6920387],["data-7c2a0576c2-5.bin",6920386]];
+const files=[["data-c59e83ba17-1.bin",2559858],["data-c59e83ba17-2.bin",2559858],["data-c59e83ba17-3.bin",2559858],["data-c59e83ba17-4.bin",2559858],["data-c59e83ba17-5.bin",2559856]];
 const message=document.getElementById('info'),bar=document.getElementById('progress'),badge=document.getElementById('state'),retry=document.getElementById('retry');
 const param=new URLSearchParams(location.hash.slice(1)).get('k');
 retry.onclick=()=>location.reload();
@@ -72,7 +72,7 @@ async function enter(){
   stage=2;bar.value=94;message.textContent='Spremam kancelariju…';
   const stream=new Blob([decrypted]).stream().pipeThrough(new DecompressionStream('gzip'));
   const html=await new Response(stream).arrayBuffer();
-  if(html.byteLength!==52313186)throw Error();
+  if(html.byteLength!==19899590)throw Error();
   const page=new DOMParser().parseFromString(new TextDecoder().decode(html),'text/html');
   const source=page.querySelector('script:not([type])');
   if(!source||!page.getElementById('world'))throw Error();
